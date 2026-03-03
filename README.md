@@ -2,6 +2,8 @@
 
 **Automated Deep-dive Reverse Engineering for Malware**
 
+Core CloudRun Functions and ADK by: Dennis Chow. Graceful handling and enhancements by GenAI
+
 A cloud-native malware analysis platform built on Google Cloud Platform using Google Agent Development Kit (ADK) for advanced multi-agent analysis.
 
 ## Overview
