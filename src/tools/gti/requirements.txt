@@ -1,0 +1,4 @@
+flask==3.0.3
+google-cloud-storage>=2.18.0
+google-adk==1.23.0
+gunicorn==21.2.0

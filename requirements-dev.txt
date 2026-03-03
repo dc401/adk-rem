@@ -1,0 +1,17 @@
+# Google ADK and Cloud libraries
+google-adk==1.23.0
+google-cloud-storage>=2.18.0
+google-cloud-firestore>=2.18.0
+google-auth>=2.22.0
+
+# Web framework
+Flask==3.1.0
+gunicorn==23.0.0
+
+# Utilities
+requests>=2.31.0
+
+# Development tools
+pytest>=7.4.0
+black>=23.0.0
+pylint>=2.17.0

@@ -1,0 +1,6 @@
+flask==3.1.0
+google-cloud-storage==2.19.0
+pefile==2024.8.26
+gunicorn==23.0.0
+capstone==5.0.1
+setuptools==69.0.3

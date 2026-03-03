@@ -1,0 +1,4 @@
+flask==3.0.3
+google-cloud-storage==2.18.2
+oletools==0.60.2
+gunicorn==21.2.0
