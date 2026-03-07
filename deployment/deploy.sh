@@ -27,12 +27,7 @@ DEPLOY_LOG="$SCRIPT_DIR/deployment.log"
 # Retry configuration
 MAX_RETRIES=1
 RETRY_DELAY=3  # seconds
-
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-NC='\033[0m' # No Color
+FIRESTORE_COOLDOWN=300  # 5 minutes in seconds (Firestore deletion cooldown)
 
 # Logging function
 log_deploy() {
@@ -158,24 +153,24 @@ except:
 # Print section header
 section() {
     echo ""
-    echo -e "${GREEN}======================================${NC}"
-    echo -e "${GREEN}$1${NC}"
-    echo -e "${GREEN}======================================${NC}"
+    echo "======================================"
+    echo "$1"
+    echo "======================================"
 }
 
 # Print step
 step() {
-    echo -e "${YELLOW}▶${NC} $1"
+    echo "[STEP] $1"
 }
 
 # Print success
 success() {
-    echo -e "${GREEN}✓${NC} $1"
+    echo "[SUCCESS] $1"
 }
 
 # Print error
 error() {
-    echo -e "${RED}✗${NC} $1"
+    echo "[ERROR] $1"
 }
 
 # Check prerequisites
@@ -278,7 +273,7 @@ create_buckets() {
     done
 }
 
-# Create Firestore databases
+# Create Firestore databases with cooldown handling
 create_databases() {
     section "Creating Firestore Databases"
 
@@ -296,13 +291,71 @@ create_databases() {
             success "Database exists: $db_name"
             update_state "databases" "$db_name" "deployed"
         else
-            # Database doesn't exist, create it
-            gcloud firestore databases create --database="$db_name" \
-                --location="$REGION" \
-                --type=firestore-native \
-                --project="$PROJECT_ID"
-            success "Created database: $db_name"
-            update_state "databases" "$db_name" "deployed"
+            # Database doesn't exist, create it with cooldown retry logic
+            local create_attempt=1
+            local max_db_attempts=2
+            local db_created=false
+
+            while [ $create_attempt -le $max_db_attempts ] && [ "$db_created" = false ]; do
+                if [ $create_attempt -gt 1 ]; then
+                    log_deploy WARN "Retry attempt $((create_attempt-1)) for database creation: $db_name"
+                fi
+
+                # Attempt to create database
+                local create_output=$(mktemp)
+                if gcloud firestore databases create --database="$db_name" \
+                    --location="$REGION" \
+                    --type=firestore-native \
+                    --project="$PROJECT_ID" 2>&1 | tee "$create_output"; then
+                    success "Created database: $db_name"
+                    update_state "databases" "$db_name" "deployed"
+                    db_created=true
+                    rm -f "$create_output"
+                else
+                    # Check if error is due to recent deletion cooldown
+                    if grep -q "FAILED_PRECONDITION\|recently deleted\|cooldown" "$create_output" 2>/dev/null; then
+                        echo ""
+                        echo "WARNING: Database was recently deleted"
+                        echo "Firestore requires a ${FIRESTORE_COOLDOWN}s (5 minute) cooldown before recreating"
+                        echo ""
+
+                        if [ $create_attempt -lt $max_db_attempts ]; then
+                            echo "Waiting ${FIRESTORE_COOLDOWN}s for Firestore cooldown..."
+                            echo "Started at: $(date '+%H:%M:%S')"
+
+                            # Countdown timer
+                            local remaining=$FIRESTORE_COOLDOWN
+                            while [ $remaining -gt 0 ]; do
+                                printf "\rTime remaining: %02d:%02d (will retry at %s)" \
+                                    $((remaining/60)) $((remaining%60)) \
+                                    "$(date -v+${remaining}S '+%H:%M:%S' 2>/dev/null || date -d "+${remaining} seconds" '+%H:%M:%S' 2>/dev/null)"
+                                sleep 10
+                                remaining=$((remaining - 10))
+                            done
+                            echo ""
+                            echo "Cooldown complete. Retrying database creation..."
+                        else
+                            error "Database creation failed after cooldown wait"
+                            rm -f "$create_output"
+                            return 1
+                        fi
+                    else
+                        # Different error, log and fail
+                        cat "$create_output" >> "$DEPLOY_LOG"
+                        error "Database creation failed: $db_name"
+                        rm -f "$create_output"
+                        return 1
+                    fi
+                    rm -f "$create_output"
+                fi
+
+                create_attempt=$((create_attempt + 1))
+            done
+
+            if [ "$db_created" = false ]; then
+                error "Failed to create database: $db_name"
+                return 1
+            fi
         fi
     done
 }
@@ -788,12 +841,12 @@ main() {
     echo "==================================="
     echo ""
     if $force_mode; then
-        echo -e "${YELLOW}[FORCE MODE] Confirmation bypassed${NC}"
+        echo "[FORCE MODE] Confirmation bypassed"
     fi
     if [ "$FORCE_REBUILD" = true ]; then
-        echo -e "${YELLOW}[FORCE REBUILD] Docker layer cache disabled${NC}"
+        echo "[FORCE REBUILD] Docker layer cache disabled"
     fi
-    echo -e "${GREEN}Deployment log: $DEPLOY_LOG${NC}"
+    echo "Deployment log: $DEPLOY_LOG"
     echo ""
 
     init_state
@@ -833,20 +886,20 @@ main() {
     echo ""
     RUNTIME_SA="${PROJECT_PREFIX}-runtime@${PROJECT_ID}.iam.gserviceaccount.com"
 
-    echo -e "${GREEN}🔒 SECURITY CONFIGURATION:${NC}"
-    echo "  ✅ ALL $DEPLOYED_SERVICES services are PRIVATE (require authentication)"
-    echo "  ✅ Dedicated Service Account: $RUNTIME_SA"
-    echo "  ✅ Orchestrator: Eventarc SA has invoker permission"
-    echo "  ✅ Tools/HTML: ADK-REM Runtime SA identity"
-    echo "  ✅ ADK-REM Runtime SA has minimal permissions:"
+    echo "SECURITY CONFIGURATION:"
+    echo "  ALL $DEPLOYED_SERVICES services are PRIVATE (require authentication)"
+    echo "  Dedicated Service Account: $RUNTIME_SA"
+    echo "  Orchestrator: Eventarc SA has invoker permission"
+    echo "  Tools/HTML: ADK-REM Runtime SA identity"
+    echo "  ADK-REM Runtime SA has minimal permissions:"
     echo "      - roles/run.invoker (invoke Cloud Run)"
     echo "      - roles/datastore.user (Firestore access)"
     echo "      - roles/storage.objectAdmin (GCS access)"
     echo "      - roles/secretmanager.secretAccessor (Secret Manager)"
     echo "      - roles/aiplatform.user (Vertex AI / Gemini API)"
-    echo "  ✅ GCS buckets are PRIVATE (no public access)"
-    echo "  ✅ Service-to-service calls use ID tokens"
-    echo "  ✅ Labels applied: app=${PROJECT_PREFIX}, managed-by=deployment-script"
+    echo "  GCS buckets are PRIVATE (no public access)"
+    echo "  Service-to-service calls use ID tokens"
+    echo "  Labels applied: app=${PROJECT_PREFIX}, managed-by=deployment-script"
     echo ""
     echo ""
     echo "State file: $STATE_FILE"

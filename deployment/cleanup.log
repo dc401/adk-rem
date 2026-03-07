@@ -52,3 +52,278 @@ Deleting [adk-rem-tool-llm-detector]...
 ...............done.
 Deleted service [adk-rem-tool-llm-detector].
 [2026-03-07 11:14:38] [SUCCESS] Cloud Run service: adk-rem-tool-llm-detector deleted (attempt 1)
+[2026-03-07 11:14:41] [INFO] Attempting deletion: Cloud Run service: adk-rem-tool-office-analyzer
+Deleting [adk-rem-tool-office-analyzer]...
+..................done.
+Deleted service [adk-rem-tool-office-analyzer].
+[2026-03-07 11:14:45] [SUCCESS] Cloud Run service: adk-rem-tool-office-analyzer deleted (attempt 1)
+[2026-03-07 11:14:47] [INFO] Attempting deletion: Cloud Run service: adk-rem-tool-pdf-analyzer
+Deleting [adk-rem-tool-pdf-analyzer]...
+...............done.
+Deleted service [adk-rem-tool-pdf-analyzer].
+[2026-03-07 11:14:52] [SUCCESS] Cloud Run service: adk-rem-tool-pdf-analyzer deleted (attempt 1)
+[2026-03-07 11:14:54] [INFO] Attempting deletion: Cloud Run service: adk-rem-tool-pefile
+Deleting [adk-rem-tool-pefile]...
+................done.
+Deleted service [adk-rem-tool-pefile].
+[2026-03-07 11:14:58] [SUCCESS] Cloud Run service: adk-rem-tool-pefile deleted (attempt 1)
+[2026-03-07 11:15:00] [INFO] Attempting deletion: Cloud Run service: adk-rem-tool-script-analyzer
+Deleting [adk-rem-tool-script-analyzer]...
+..................done.
+Deleted service [adk-rem-tool-script-analyzer].
+[2026-03-07 11:15:05] [SUCCESS] Cloud Run service: adk-rem-tool-script-analyzer deleted (attempt 1)
+[2026-03-07 11:15:07] [INFO] Attempting deletion: Cloud Run service: adk-rem-tool-strace
+Deleting [adk-rem-tool-strace]...
+..................done.
+Deleted service [adk-rem-tool-strace].
+[2026-03-07 11:15:12] [SUCCESS] Cloud Run service: adk-rem-tool-strace deleted (attempt 1)
+[2026-03-07 11:15:14] [INFO] Attempting deletion: Cloud Run service: adk-rem-tool-yara
+Deleting [adk-rem-tool-yara]...
+..................done.
+Deleted service [adk-rem-tool-yara].
+[2026-03-07 11:15:18] [SUCCESS] Cloud Run service: adk-rem-tool-yara deleted (attempt 1)
+[2026-03-07 11:17:31] [INFO] Attempting deletion: Firestore database: adk-rem-db
+ERROR: (gcloud.firestore.databases.delete) unrecognized arguments: adk-rem-db 
+
+To search the help text of gcloud commands, run:
+  gcloud help -- SEARCH_TERMS
+[2026-03-07 11:17:32] [WARN] Firestore database: adk-rem-db deletion attempt 1 failed (may not exist)
+[2026-03-07 11:17:32] [WARN] Retry attempt 1/1 for: Firestore database: adk-rem-db
+ERROR: (gcloud.firestore.databases.delete) unrecognized arguments: adk-rem-db 
+
+To search the help text of gcloud commands, run:
+  gcloud help -- SEARCH_TERMS
+[2026-03-07 11:17:35] [WARN] Firestore database: adk-rem-db deletion attempt 2 failed (may not exist)
+[2026-03-07 11:17:35] [WARN] Max retries for: Firestore database: adk-rem-db (continuing cleanup)
+[2026-03-07 11:20:20] [INFO] Attempting deletion: Firestore database: adk-rem-db
+metadata:
+  '@type': type.googleapis.com/google.firestore.admin.v1.DeleteDatabaseMetadata
+name: projects/xtec-lab/databases/adk-rem-db/operations/I-nosBAGzbGi8ggLGgcQArek_KAQBsz-nJoIDAodGg
+response:
+  '@type': type.googleapis.com/google.firestore.admin.v1.Database
+  appEngineIntegrationMode: DISABLED
+  concurrencyMode: PESSIMISTIC
+  createTime: '2026-02-26T00:04:42.652820Z'
+  databaseEdition: STANDARD
+  deleteProtectionState: DELETE_PROTECTION_DISABLED
+  deleteTime: '2026-03-07T16:20:22.075134Z'
+  earliestVersionTime: '2026-03-07T16:20:22.075134Z'
+  etag: IP2thd+YjpMDMP6Fhd+YjpMD
+  freeTier: false
+  locationId: us-central1
+  name: projects/xtec-lab/databases/ca788a95-4c48-4dff-91b6-2484d79d6083
+  pointInTimeRecoveryEnablement: POINT_IN_TIME_RECOVERY_DISABLED
+  previousId: adk-rem-db
+  realtimeUpdatesMode: REALTIME_UPDATES_MODE_ENABLED
+  type: FIRESTORE_NATIVE
+  uid: ca788a95-4c48-4dff-91b6-2484d79d6083
+  updateTime: '2026-02-26T00:04:42.652820Z'
+  versionRetentionPeriod: 3600s
+[2026-03-07 11:20:22] [SUCCESS] Firestore database: adk-rem-db deleted (attempt 1)
+[2026-03-07 11:20:35] [INFO] Attempting deletion: Bucket: adk-rem-xtec-lab-malware-reports
+  
+Removing gs://adk-rem-xtec-lab-malware-reports/...
+.......
+[2026-03-07 11:20:38] [SUCCESS] Bucket: adk-rem-xtec-lab-malware-reports deleted (attempt 1)
+[2026-03-07 11:20:49] [INFO] Attempting deletion: Bucket: adk-rem-xtec-lab-malware-samples
+  
+Removing gs://adk-rem-xtec-lab-malware-samples/...
+.......
+[2026-03-07 11:20:52] [SUCCESS] Bucket: adk-rem-xtec-lab-malware-samples deleted (attempt 1)
+[2026-03-07 11:20:57] [INFO] Attempting deletion: Bucket: adk-rem-xtec-lab-orchestrator-source
+  
+Removing gs://adk-rem-xtec-lab-orchestrator-source/...
+.......
+[2026-03-07 11:21:00] [SUCCESS] Bucket: adk-rem-xtec-lab-orchestrator-source deleted (attempt 1)
+[2026-03-07 11:21:09] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-html-report-generator
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-html-report-generator
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-html-report-generator@sha256:f86887e734bc13dad7bd0f5f108544b35beb0ed0afeeb4abba3adb19be6dbff5
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-html-report-generator:latest
+Deleted [gcr.io/xtec-lab/adk-rem-html-report-generator:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-html-report-generator@sha256:f86887e734bc13dad7bd0f5f108544b35beb0ed0afeeb4abba3adb19be6dbff5].
+[2026-03-07 11:21:14] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-html-report-generator deleted (attempt 1)
+[2026-03-07 11:21:18] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-orchestrator
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-orchestrator
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-orchestrator@sha256:4225e56ceaf3ee4c3406884d8033fe5384990b91c1a16b7ed58cb5c3d5285c1c
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-orchestrator:latest
+Deleted [gcr.io/xtec-lab/adk-rem-orchestrator:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-orchestrator@sha256:4225e56ceaf3ee4c3406884d8033fe5384990b91c1a16b7ed58cb5c3d5285c1c].
+[2026-03-07 11:21:23] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-orchestrator deleted (attempt 1)
+[2026-03-07 11:21:27] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-tool-archive-extractor
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-tool-archive-extractor
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-tool-archive-extractor@sha256:84cc51507cdcf7d284a4d6dc6f371a5d5c24ca2c0f2024473309e9ccf30d12dc
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-tool-archive-extractor:latest
+Deleted [gcr.io/xtec-lab/adk-rem-tool-archive-extractor:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-tool-archive-extractor@sha256:84cc51507cdcf7d284a4d6dc6f371a5d5c24ca2c0f2024473309e9ccf30d12dc].
+[2026-03-07 11:21:31] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-tool-archive-extractor deleted (attempt 1)
+[2026-03-07 11:21:35] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-tool-capa
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-tool-capa
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-tool-capa@sha256:0311e87409cac193285538a6bc50286ddf6025a87c5e3ea7c07c9e35dde08687
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-tool-capa:latest
+Deleted [gcr.io/xtec-lab/adk-rem-tool-capa:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-tool-capa@sha256:0311e87409cac193285538a6bc50286ddf6025a87c5e3ea7c07c9e35dde08687].
+[2026-03-07 11:21:40] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-tool-capa deleted (attempt 1)
+[2026-03-07 11:21:44] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-tool-elffile
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-tool-elffile
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-tool-elffile@sha256:334009bfc2a9e6945958df8b2f19f5e9c05154ce640dd237a823c12211ca3584
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-tool-elffile:latest
+Deleted [gcr.io/xtec-lab/adk-rem-tool-elffile:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-tool-elffile@sha256:334009bfc2a9e6945958df8b2f19f5e9c05154ce640dd237a823c12211ca3584].
+[2026-03-07 11:21:48] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-tool-elffile deleted (attempt 1)
+[2026-03-07 11:21:52] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-tool-firestore-writer
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-tool-firestore-writer
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-tool-firestore-writer@sha256:b048365645cc1efc232730b09e43e19a133f21eafcd0e055e98b5ddb2ccfdcb8
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-tool-firestore-writer:latest
+Deleted [gcr.io/xtec-lab/adk-rem-tool-firestore-writer:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-tool-firestore-writer@sha256:b048365645cc1efc232730b09e43e19a133f21eafcd0e055e98b5ddb2ccfdcb8].
+[2026-03-07 11:21:56] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-tool-firestore-writer deleted (attempt 1)
+[2026-03-07 11:22:00] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-tool-floss
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-tool-floss
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-tool-floss@sha256:dede985b846fff0cbe27280e33af187adc4d34cccf089ffb136b29d6b9004aeb
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-tool-floss:latest
+Deleted [gcr.io/xtec-lab/adk-rem-tool-floss:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-tool-floss@sha256:dede985b846fff0cbe27280e33af187adc4d34cccf089ffb136b29d6b9004aeb].
+[2026-03-07 11:22:05] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-tool-floss deleted (attempt 1)
+[2026-03-07 11:22:09] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-tool-gti
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-tool-gti
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-tool-gti@sha256:3c2997d34ff63f9247c1d6c26b661550ddf16b55dbc8a7d2f9cd34b95eddc542
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-tool-gti:latest
+Deleted [gcr.io/xtec-lab/adk-rem-tool-gti:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-tool-gti@sha256:3c2997d34ff63f9247c1d6c26b661550ddf16b55dbc8a7d2f9cd34b95eddc542].
+[2026-03-07 11:22:13] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-tool-gti deleted (attempt 1)
+[2026-03-07 11:22:17] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-tool-html-report-generator
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-tool-html-report-generator
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-tool-html-report-generator@sha256:3e3dd02ab8e6a006ad061f4027befbb9bfdeb9d2936589466bc91c74d9165f20
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-tool-html-report-generator:latest
+Deleted [gcr.io/xtec-lab/adk-rem-tool-html-report-generator:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-tool-html-report-generator@sha256:3e3dd02ab8e6a006ad061f4027befbb9bfdeb9d2936589466bc91c74d9165f20].
+[2026-03-07 11:22:21] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-tool-html-report-generator deleted (attempt 1)
+[2026-03-07 11:22:25] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-tool-llm-detector
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-tool-llm-detector
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-tool-llm-detector@sha256:ddc637ed4c9149befec9fc73d47fe60e81807f7c0ea34533e7b0cb4268c1eac4
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-tool-llm-detector:latest
+Deleted [gcr.io/xtec-lab/adk-rem-tool-llm-detector:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-tool-llm-detector@sha256:ddc637ed4c9149befec9fc73d47fe60e81807f7c0ea34533e7b0cb4268c1eac4].
+[2026-03-07 11:22:30] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-tool-llm-detector deleted (attempt 1)
+[2026-03-07 11:22:34] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-tool-office-analyzer
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-tool-office-analyzer
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-tool-office-analyzer@sha256:739e0f519fc5827f223634a228219741ce15021e961b42926cf6714683c766e6
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-tool-office-analyzer:latest
+Deleted [gcr.io/xtec-lab/adk-rem-tool-office-analyzer:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-tool-office-analyzer@sha256:739e0f519fc5827f223634a228219741ce15021e961b42926cf6714683c766e6].
+[2026-03-07 11:22:38] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-tool-office-analyzer deleted (attempt 1)
+[2026-03-07 11:22:42] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-tool-pdf-analyzer
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-tool-pdf-analyzer
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-tool-pdf-analyzer@sha256:7ca42b07fe25fc5e6434aded9ad11e9919f4522de03d9fbad657189413a4bd89
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-tool-pdf-analyzer:latest
+Deleted [gcr.io/xtec-lab/adk-rem-tool-pdf-analyzer:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-tool-pdf-analyzer@sha256:7ca42b07fe25fc5e6434aded9ad11e9919f4522de03d9fbad657189413a4bd89].
+[2026-03-07 11:22:46] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-tool-pdf-analyzer deleted (attempt 1)
+[2026-03-07 11:22:50] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-tool-pefile
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-tool-pefile
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-tool-pefile@sha256:56a05a8ef632e1ba888bd54a4771a81510576b1aa2f72ebbf7c775c8ef2b4450
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-tool-pefile:latest
+Deleted [gcr.io/xtec-lab/adk-rem-tool-pefile:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-tool-pefile@sha256:56a05a8ef632e1ba888bd54a4771a81510576b1aa2f72ebbf7c775c8ef2b4450].
+[2026-03-07 11:22:54] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-tool-pefile deleted (attempt 1)
+[2026-03-07 11:22:58] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-tool-script-analyzer
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-tool-script-analyzer
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-tool-script-analyzer@sha256:ac76296be944530d5ca9bc5beda26d27d6db405ea8ee8dc7a20de9893d9e73ea
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-tool-script-analyzer:latest
+Deleted [gcr.io/xtec-lab/adk-rem-tool-script-analyzer:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-tool-script-analyzer@sha256:ac76296be944530d5ca9bc5beda26d27d6db405ea8ee8dc7a20de9893d9e73ea].
+[2026-03-07 11:23:02] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-tool-script-analyzer deleted (attempt 1)
+[2026-03-07 11:23:06] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-tool-strace
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-tool-strace
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-tool-strace@sha256:177216cc3023804c3d4a364d42d2cd1079e1d0b9cc3e4a113d0099c323d38220
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-tool-strace:latest
+Deleted [gcr.io/xtec-lab/adk-rem-tool-strace:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-tool-strace@sha256:177216cc3023804c3d4a364d42d2cd1079e1d0b9cc3e4a113d0099c323d38220].
+[2026-03-07 11:23:10] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-tool-strace deleted (attempt 1)
+[2026-03-07 11:23:14] [INFO] Attempting deletion: Container image: gcr.io/xtec-lab/adk-rem-tool-yara
+WARNING: Implicit ":latest" tag specified: gcr.io/xtec-lab/adk-rem-tool-yara
+WARNING: Successfully resolved tag to sha256, but it is recommended to use sha256 directly.
+Digests:
+- gcr.io/xtec-lab/adk-rem-tool-yara@sha256:6484afe7b8e95467c94de74744453d253d1100efc257f180c3d5b9c4cb9e24ef
+  Associated tags:
+ - latest
+Tags:
+- gcr.io/xtec-lab/adk-rem-tool-yara:latest
+Deleted [gcr.io/xtec-lab/adk-rem-tool-yara:latest].
+Deleted [gcr.io/xtec-lab/adk-rem-tool-yara@sha256:6484afe7b8e95467c94de74744453d253d1100efc257f180c3d5b9c4cb9e24ef].
+[2026-03-07 11:23:19] [SUCCESS] Container image: gcr.io/xtec-lab/adk-rem-tool-yara deleted (attempt 1)
