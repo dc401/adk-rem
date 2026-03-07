@@ -1,33 +1,33 @@
 {
   "version": "1.0",
-  "deployed_at": "2026-03-07T16:03:06Z",
+  "deployed_at": "2026-03-07T17:18:16Z",
   "project_id": "xtec-lab",
   "region": "us-central1",
   "resources": {
     "buckets": {
       "adk-rem-xtec-lab-malware-samples": {
         "status": "deployed",
-        "updated_at": "2026-03-07T16:03:03Z"
+        "updated_at": "2026-03-07T16:30:16Z"
       },
       "adk-rem-xtec-lab-malware-reports": {
         "status": "deployed",
-        "updated_at": "2026-03-07T16:03:04Z"
+        "updated_at": "2026-03-07T16:30:19Z"
       },
       "adk-rem-xtec-lab-orchestrator-source": {
         "status": "deployed",
-        "updated_at": "2026-03-07T16:03:05Z"
+        "updated_at": "2026-03-07T16:30:22Z"
       }
     },
     "databases": {
       "adk-rem-db": {
         "status": "deployed",
-        "updated_at": "2026-03-07T16:03:06Z"
+        "updated_at": "2026-03-07T16:30:25Z"
       }
     },
     "service_accounts": {
       "adk-rem-runtime": {
         "status": "deployed",
-        "updated_at": "2026-02-26T14:24:27Z"
+        "updated_at": "2026-03-07T16:30:27Z"
       }
     },
     "secrets": {
@@ -38,74 +38,74 @@
     },
     "services": {
       "adk-rem-orchestrator": {
-        "status": "deleted",
-        "updated_at": "2026-03-07T16:13:49Z"
+        "status": "deployed",
+        "updated_at": "2026-03-07T16:33:09Z"
       },
       "adk-rem-html-report-generator": {
-        "status": "deleted",
-        "updated_at": "2026-03-07T16:13:43Z"
+        "status": "deployed",
+        "updated_at": "2026-03-07T16:34:00Z"
       },
       "adk-rem-tool-archive-extractor": {
-        "status": "deleted",
-        "updated_at": "2026-03-07T16:13:55Z"
+        "status": "deployed",
+        "updated_at": "2026-03-07T16:35:01Z"
       },
       "adk-rem-tool-capa": {
-        "status": "deleted",
-        "updated_at": "2026-03-07T16:14:02Z"
+        "status": "deployed",
+        "updated_at": "2026-03-07T16:37:17Z"
       },
       "adk-rem-tool-elffile": {
-        "status": "deleted",
-        "updated_at": "2026-03-07T16:14:08Z"
+        "status": "deployed",
+        "updated_at": "2026-03-07T16:38:22Z"
       },
       "adk-rem-tool-firestore-writer": {
-        "status": "deleted",
-        "updated_at": "2026-03-07T16:14:15Z"
+        "status": "deployed",
+        "updated_at": "2026-03-07T16:39:20Z"
       },
       "adk-rem-tool-floss": {
-        "status": "deleted",
-        "updated_at": "2026-03-07T16:14:21Z"
+        "status": "deployed",
+        "updated_at": "2026-03-07T16:40:17Z"
       },
       "adk-rem-tool-gti": {
-        "status": "deleted",
-        "updated_at": "2026-03-07T16:14:28Z"
+        "status": "deployed",
+        "updated_at": "2026-03-07T16:42:53Z"
       },
       "adk-rem-tool-html-report-generator": {
-        "status": "deleted",
-        "updated_at": "2026-03-07T16:14:34Z"
+        "status": "deployed",
+        "updated_at": "2026-03-07T16:45:25Z"
       },
       "adk-rem-tool-llm-detector": {
         "status": "deployed",
-        "updated_at": "2026-02-27T17:24:28Z"
+        "updated_at": "2026-03-07T16:50:59Z"
       },
       "adk-rem-tool-office-analyzer": {
         "status": "deployed",
-        "updated_at": "2026-02-27T17:27:23Z"
+        "updated_at": "2026-03-07T16:51:57Z"
       },
       "adk-rem-tool-pdf-analyzer": {
         "status": "deployed",
-        "updated_at": "2026-02-27T17:29:43Z"
+        "updated_at": "2026-03-07T16:55:47Z"
       },
       "adk-rem-tool-pefile": {
         "status": "deployed",
-        "updated_at": "2026-02-27T17:30:45Z"
+        "updated_at": "2026-03-07T16:56:45Z"
       },
       "adk-rem-tool-script-analyzer": {
         "status": "deployed",
-        "updated_at": "2026-02-27T17:31:57Z"
+        "updated_at": "2026-03-07T16:57:38Z"
       },
       "adk-rem-tool-strace": {
         "status": "deployed",
-        "updated_at": "2026-02-27T17:33:07Z"
+        "updated_at": "2026-03-07T16:58:39Z"
       },
       "adk-rem-tool-yara": {
         "status": "deployed",
-        "updated_at": "2026-02-27T17:36:24Z"
+        "updated_at": "2026-03-07T17:00:14Z"
       }
     },
     "triggers": {
       "adk-rem-gcs-trigger": {
-        "status": "deleted",
-        "updated_at": "2026-03-07T16:13:35Z"
+        "status": "deployed",
+        "updated_at": "2026-03-07T17:18:16Z"
       }
     }
   }
