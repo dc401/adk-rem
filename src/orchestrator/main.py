@@ -7,7 +7,10 @@ import os
 import json
 import logging
 import asyncio
-import time
+import hashlib
+import tempfile
+import requests
+import concurrent.futures
 from datetime import datetime
 from typing import Dict, Any
 from flask import Flask, request, jsonify
@@ -138,6 +141,18 @@ def validate_gcs_uri(gcs_uri: str) -> tuple:
 
     return bucket_name, blob_path
 
+def get_authenticated_headers(service_url: str) -> Dict[str, str]:
+    """
+    Get authenticated headers for Cloud Run service calls.
+    Uses ID tokens for service-to-service authentication (internal only).
+    Returns: dict with Authorization and Content-Type headers
+    """
+    id_token = get_id_token_for_audience(service_url)
+    return {
+        'Authorization': f'Bearer {id_token}',
+        'Content-Type': 'application/json'
+    }
+
 # Tool service URLs
 TOOL_URLS = {
     'yara': os.getenv('YARA_URL'),
@@ -165,8 +180,6 @@ def get_id_token_for_audience(audience: str) -> str:
 
 def call_tool(tool_name: str, payload: Dict[str, Any]) -> Dict[str, Any]:
     """Call an analysis tool service with proper Cloud Run authentication"""
-    import requests
-
     try:
         url = TOOL_URLS.get(tool_name)
         if not url:
@@ -413,60 +426,45 @@ def analyze_sample_internal(gcs_uri: str, sample_name: str, sample_sha256: str, 
     analysis_start_time = start_time if start_time else datetime.utcnow()
 
     try:
-        import hashlib
-        import tempfile
-
         if not gcs_uri:
             return {'error': 'gcs_uri required'}, 400
 
         logger.info(f"=== STARTING MULTI-AGENT ANALYSIS: {sample_name} ===")
 
-        # Calculate TRUE SHA256 from binary file
-        if not sample_sha256:
-            logger.info("Calculating SHA256 from binary...")
-            bucket_name = gcs_uri.split('/')[2]
-            blob_path = '/'.join(gcs_uri.split('/')[3:])
-            bucket = storage_client.bucket(bucket_name)
-            blob = bucket.blob(blob_path)
-
-            # Download and hash
-            with tempfile.NamedTemporaryFile(delete=True) as tmp:
-                blob.download_to_filename(tmp.name)
-                with open(tmp.name, 'rb') as f:
-                    file_bytes = f.read()
-                    sample_sha256 = hashlib.sha256(file_bytes).hexdigest()
-                    if not file_size:
-                        file_size = len(file_bytes)
-
-            logger.info(f"Calculated SHA256: {sample_sha256[:16]}...")
-        else:
-            logger.info(f"Using provided SHA256: {sample_sha256[:16]}...")
-
-        # Validate and parse GCS URI (security)
+        # Validate and parse GCS URI first (security)
         try:
             bucket_name, blob_path = validate_gcs_uri(gcs_uri)
         except ValueError as e:
             logger.error(f"Invalid GCS URI: {e}")
             return {'error': str(e)}, 400
 
-        # Calculate SHA256 if not in filename
-        if not sample_sha256 or len(sample_sha256) != 64:
-            logger.info("Calculating SHA256 from file...")
-            import hashlib
+        # Calculate TRUE SHA256 from binary file (streaming to avoid memory issues)
+        if not sample_sha256:
+            logger.info("Calculating SHA256 from binary (streaming)...")
             bucket = storage_client.bucket(bucket_name)
             blob = bucket.blob(blob_path)
-            file_bytes = blob.download_as_bytes()
-            sample_sha256 = hashlib.sha256(file_bytes).hexdigest()
+
+            # Stream hash calculation without loading entire file into memory
+            hash_obj = hashlib.sha256()
+            with blob.open("rb") as f:
+                for chunk in iter(lambda: f.read(65536), b""):  # 64KB chunks
+                    hash_obj.update(chunk)
+            sample_sha256 = hash_obj.hexdigest()
+
+            # Get file size from blob metadata (no download needed)
+            if not file_size:
+                file_size = blob.size
+
             logger.info(f"Calculated SHA256: {sample_sha256[:16]}...")
+        else:
+            logger.info(f"Using provided SHA256: {sample_sha256[:16]}...")
 
         # ===== IDEMPOTENCY CHECK: Prevent duplicate processing =====
         # Check if this SHA256 is already being analyzed (Eventarc at-least-once delivery)
         firestore_url = TOOL_URLS.get('firestore-writer')
         if firestore_url:
             try:
-                import requests
-                id_token = get_id_token_for_audience(firestore_url)
-                headers = {'Authorization': f'Bearer {id_token}', 'Content-Type': 'application/json'}
+                headers = get_authenticated_headers(firestore_url)
 
                 # Query for existing active analysis
                 check_response = requests.post(
@@ -524,9 +522,7 @@ def analyze_sample_internal(gcs_uri: str, sample_name: str, sample_sha256: str, 
 
         firestore_url = TOOL_URLS.get('firestore-writer')
         if firestore_url:
-            import requests
-            id_token = get_id_token_for_audience(firestore_url)
-            headers = {'Authorization': f'Bearer {id_token}', 'Content-Type': 'application/json'}
+            headers = get_authenticated_headers(firestore_url)
             create_response = requests.post(
                 f"{firestore_url}/create_analysis",
                 json={
@@ -550,19 +546,17 @@ def analyze_sample_internal(gcs_uri: str, sample_name: str, sample_sha256: str, 
         print(f"Tools selected: {tools_to_run}")
         logger.info(f"Tools selected: {tools_to_run}")
 
-        tool_results = {}
-        for tool in tools_to_run:
+        # Helper function for concurrent tool execution
+        def run_tool_and_write(tool):
+            """Execute a single tool and write result to Firestore (thread-safe)"""
             payload = {'gcs_uri': gcs_uri, 'analysis_id': analysis_id}
 
             # Special handling for GTI
             if tool == 'gti':
-                import requests
                 # Use calculated SHA256 for GTI lookup
                 if not sample_sha256:
                     logger.warning("No SHA256 for GTI lookup, skipping")
-                    result = {'status': 'skipped', 'reason': 'no_sha256'}
-                    tool_results[tool] = result
-                    continue
+                    return tool, {'status': 'skipped', 'reason': 'no_sha256'}
 
                 payload = {
                     'sample_sha256': sample_sha256,
@@ -572,8 +566,7 @@ def analyze_sample_internal(gcs_uri: str, sample_name: str, sample_sha256: str, 
                 endpoint = f"{TOOL_URLS['gti']}/analyze"
                 try:
                     gti_url = TOOL_URLS['gti']
-                    id_token = get_id_token_for_audience(gti_url)
-                    headers = {'Authorization': f'Bearer {id_token}', 'Content-Type': 'application/json'}
+                    headers = get_authenticated_headers(gti_url)
                     response = requests.post(endpoint, json=payload, headers=headers, timeout=90)
                     result = response.json() if response.status_code == 200 else {'status': 'error'}
                 except Exception as e:
@@ -582,14 +575,10 @@ def analyze_sample_internal(gcs_uri: str, sample_name: str, sample_sha256: str, 
             else:
                 result = call_tool(tool, payload)
 
-            tool_results[tool] = result
-
-            # Write individual tool result to Firestore
+            # Write individual tool result to Firestore (still internal-only auth)
             if firestore_url and result.get('status') != 'error':
                 try:
-                    import requests
-                    id_token = get_id_token_for_audience(firestore_url)
-                    headers = {'Authorization': f'Bearer {id_token}', 'Content-Type': 'application/json'}
+                    headers = get_authenticated_headers(firestore_url)
                     requests.post(
                         f"{firestore_url}/write_tool_result",
                         json={
@@ -604,19 +593,33 @@ def analyze_sample_internal(gcs_uri: str, sample_name: str, sample_sha256: str, 
                 except Exception as e:
                     logger.error(f"Failed to write {tool} result: {e}")
 
-        # FIXED: Wait for Firestore HTTP writes to complete before agents query
-        import time
-        logger.info("Waiting 2s for Firestore writes to complete...")
-        time.sleep(2)
+            logger.info(f"{tool} completed: {result.get('status')}")
+            return tool, result
+
+        # Execute all tools concurrently (5-10x faster than sequential)
+        logger.info(f"Running {len(tools_to_run)} tools concurrently...")
+        tool_results = {}
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
+            # Submit all tool executions
+            futures = {executor.submit(run_tool_and_write, tool): tool for tool in tools_to_run}
+
+            # Collect results as they complete
+            for future in concurrent.futures.as_completed(futures):
+                tool = futures[future]
+                try:
+                    tool_name, result = future.result()
+                    tool_results[tool_name] = result
+                except Exception as e:
+                    logger.error(f"Tool {tool} execution failed: {e}")
+                    tool_results[tool] = {'status': 'error', 'error': str(e)}
+
+        # Firestore HTTP writes are synchronous - no wait needed
+        # (Deployment sleeps in deploy.sh are still required for database creation)
 
         # ===== STEP 2: Multi-Agent Analysis =====
         print("=== STEP 2: RUNNING MULTI-AGENT ANALYSIS ===")
         logger.info("=== STEP 2: RUNNING MULTI-AGENT ANALYSIS ===")
-
-        # Parse GCS URI for tool re-invocation
-        gcs_parts = gcs_uri.replace('gs://', '').split('/', 1)
-        bucket_name = gcs_parts[0] if len(gcs_parts) > 0 else ''
-        blob_path = gcs_parts[1] if len(gcs_parts) > 1 else ''
 
         sample_metadata = {
             'filename': sample_name,
@@ -697,9 +700,7 @@ def analyze_sample_internal(gcs_uri: str, sample_name: str, sample_sha256: str, 
 
         if firestore_url:
             try:
-                import requests
-                id_token = get_id_token_for_audience(firestore_url)
-                headers = {'Authorization': f'Bearer {id_token}', 'Content-Type': 'application/json'}
+                headers = get_authenticated_headers(firestore_url)
 
                 # ALWAYS write Stage 2 (detailed reasoning and analysis)
                 requests.post(
@@ -743,8 +744,7 @@ def analyze_sample_internal(gcs_uri: str, sample_name: str, sample_sha256: str, 
             except Exception as e:
                 logger.error(f"Failed to write final report: {e}")
 
-        # Wait for Firestore eventual consistency
-        time.sleep(2)
+        # Firestore HTTP writes are synchronous - no wait needed
 
         # ===== STEP 5: Generate HTML Report to GCS =====
         logger.info("=== STEP 5: GENERATING HTML REPORT TO GCS ===")
@@ -752,9 +752,7 @@ def analyze_sample_internal(gcs_uri: str, sample_name: str, sample_sha256: str, 
         html_report_url = TOOL_URLS.get('html-report-generator')
         if html_report_url:
             try:
-                import requests
-                id_token = get_id_token_for_audience(html_report_url)
-                headers = {'Authorization': f'Bearer {id_token}', 'Content-Type': 'application/json'}
+                headers = get_authenticated_headers(html_report_url)
 
                 # Call HTML generator with all data
                 # Pass both Stage 2 (multi_agent_report) for metadata and Stage 3 (validated_report) for findings

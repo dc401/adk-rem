@@ -22,12 +22,61 @@ PROJECT_PREFIX="adk-rem"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 STATE_FILE="$SCRIPT_DIR/deployment-state.json"
+DEPLOY_LOG="$SCRIPT_DIR/deployment.log"
+
+# Retry configuration
+MAX_RETRIES=1
+RETRY_DELAY=3  # seconds
 
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
+
+# Logging function
+log_deploy() {
+    local level=$1
+    shift
+    local message="$@"
+    local timestamp=$(date '+%Y-%m-%d %H:%M:%S')
+    echo "[$timestamp] [$level] $message" >> "$DEPLOY_LOG"
+    echo "[$level] $message"
+}
+
+# Retry wrapper for gcloud commands
+retry_command() {
+    local description=$1
+    shift
+    local cmd="$@"
+    local attempt=1
+
+    log_deploy INFO "Attempting: $description"
+
+    while [ $attempt -le $((MAX_RETRIES + 1)) ]; do
+        if [ $attempt -gt 1 ]; then
+            log_deploy WARN "Retry attempt $((attempt-1))/$MAX_RETRIES for: $description"
+            sleep $RETRY_DELAY
+        fi
+
+        if eval "$cmd" >> "$DEPLOY_LOG" 2>&1; then
+            log_deploy SUCCESS "$description (attempt $attempt)"
+            return 0
+        else
+            local exit_code=$?
+            log_deploy ERROR "$description failed (attempt $attempt, exit code: $exit_code)"
+
+            if [ $attempt -gt $MAX_RETRIES ]; then
+                log_deploy ERROR "Max retries exceeded for: $description"
+                return $exit_code
+            fi
+        fi
+
+        attempt=$((attempt + 1))
+    done
+
+    return 1
+}
 
 # Initialize state file
 init_state() {
@@ -355,38 +404,58 @@ deploy_service() {
         fi
     fi
 
-    # Build with Cloud Build (will build fresh without cache)
-    gcloud builds submit "$source_dir" \
-        --tag="$IMAGE_NAME" \
-        --project="$PROJECT_ID" \
-        --timeout=20m \
-        --quiet
+    # Build with Cloud Build (with retry)
+    # Note: Old images already deleted above to prevent cache issues
+    if [ "$FORCE_REBUILD" = true ]; then
+        log_deploy INFO "Force rebuild enabled (old images deleted, fresh build ensured)"
+    fi
 
-    # Deploy to Cloud Run with SECURE settings
+    retry_command "Build image: $service_name" \
+        "gcloud builds submit '$source_dir' \
+            --tag='$IMAGE_NAME' \
+            --project='$PROJECT_ID' \
+            --timeout=20m \
+            --quiet"
+
+    if [ $? -ne 0 ]; then
+        log_deploy ERROR "Build failed for $service_name after retries"
+        return 1
+    fi
+
+    # Small delay before deployment
+    sleep 2
+
+    # Deploy to Cloud Run with SECURE settings (with retry)
     # SECURITY: ALL services are PRIVATE, Eventarc SA is granted invoker permission
     local auth_flag="--no-allow-unauthenticated"  # ALL services require authentication
 
     if [[ "$service_name" == "${PROJECT_PREFIX}-orchestrator" ]]; then
-        echo "  🔐 PRIVATE (Eventarc SA has invoker permission)"
+        log_deploy INFO "Deploying PRIVATE service (Eventarc SA has invoker permission)"
     else
-        echo "  🔒 PRIVATE (orchestrator has invoker permission)"
+        log_deploy INFO "Deploying PRIVATE service (orchestrator has invoker permission)"
     fi
 
-    gcloud run deploy "$service_name" \
-        --image="gcr.io/$PROJECT_ID/$service_name" \
-        --region="$REGION" \
-        --platform=managed \
-        $auth_flag \
-        --service-account="$SERVICE_ACCOUNT_EMAIL" \
-        --timeout=3600 \
-        --memory=4Gi \
-        --cpu=2 \
-        --set-env-vars="PROJECT_ID=$PROJECT_ID,REGION=$REGION,FIRESTORE_DATABASE=${PROJECT_PREFIX}-db" \
-        --labels="app=${PROJECT_PREFIX},managed-by=deployment-script,environment=production" \
-        --project="$PROJECT_ID" \
-        --quiet
+    retry_command "Deploy service: $service_name" \
+        "gcloud run deploy '$service_name' \
+            --image='gcr.io/$PROJECT_ID/$service_name' \
+            --region='$REGION' \
+            --platform=managed \
+            $auth_flag \
+            --service-account='$SERVICE_ACCOUNT_EMAIL' \
+            --timeout=3600 \
+            --memory=4Gi \
+            --cpu=2 \
+            --set-env-vars='PROJECT_ID=$PROJECT_ID,REGION=$REGION,FIRESTORE_DATABASE=${PROJECT_PREFIX}-db' \
+            --labels='app=${PROJECT_PREFIX},managed-by=deployment-script,environment=production' \
+            --project='$PROJECT_ID' \
+            --quiet"
 
-    success "Deployed: $service_name"
+    if [ $? -ne 0 ]; then
+        log_deploy ERROR "Deployment failed for $service_name after retries"
+        return 1
+    fi
+
+    log_deploy SUCCESS "Deployed: $service_name"
     update_state "services" "$service_name" "deployed"
 }
 
@@ -676,11 +745,42 @@ create_trigger() {
 # Main deployment
 main() {
     local force_mode=false
+    FORCE_REBUILD=false  # Global variable for deploy_service
 
-    # Check for --force flag
-    if [[ "$1" == "--force" ]]; then
-        force_mode=true
-    fi
+    # Parse command-line flags
+    for arg in "$@"; do
+        case $arg in
+            --force)
+                force_mode=true
+                ;;
+            --force-rebuild)
+                FORCE_REBUILD=true
+                ;;
+            --help)
+                echo "ADK-REM Deployment Script"
+                echo ""
+                echo "Usage: ./deploy.sh [OPTIONS]"
+                echo ""
+                echo "Options:"
+                echo "  --force           Skip confirmation prompts"
+                echo "  --force-rebuild   Force fresh Docker build (deletes old images)"
+                echo "  --help            Show this help message"
+                echo ""
+                echo "Examples:"
+                echo "  ./deploy.sh                      # Normal deployment with confirmation"
+                echo "  ./deploy.sh --force              # Skip confirmation"
+                echo "  ./deploy.sh --force-rebuild      # Force fresh build (recommended after code changes)"
+                echo "  ./deploy.sh --force --force-rebuild  # Both flags"
+                exit 0
+                ;;
+        esac
+    done
+
+    # Initialize deployment log
+    echo "==================================" > "$DEPLOY_LOG"
+    echo "ADK-REM Deployment Log" >> "$DEPLOY_LOG"
+    echo "Started: $(date)" >> "$DEPLOY_LOG"
+    echo "==================================" >> "$DEPLOY_LOG"
 
     echo ""
     echo "==================================="
@@ -689,8 +789,12 @@ main() {
     echo ""
     if $force_mode; then
         echo -e "${YELLOW}[FORCE MODE] Confirmation bypassed${NC}"
-        echo ""
     fi
+    if [ "$FORCE_REBUILD" = true ]; then
+        echo -e "${YELLOW}[FORCE REBUILD] Docker layer cache disabled${NC}"
+    fi
+    echo -e "${GREEN}Deployment log: $DEPLOY_LOG${NC}"
+    echo ""
 
     init_state
     check_prerequisites

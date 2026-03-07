@@ -26,12 +26,56 @@ FIRESTORE_COOLDOWN=300  # 5 minutes in seconds
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 STATE_FILE="$SCRIPT_DIR/deployment-state.json"
+CLEANUP_LOG="$SCRIPT_DIR/cleanup.log"
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-NC='\033[0m'
+# Retry configuration
+MAX_RETRIES=1
+RETRY_DELAY=3  # seconds
+
+# Logging function
+log_cleanup() {
+    local level=$1
+    shift
+    local message="$@"
+    local timestamp=$(date '+%Y-%m-%d %H:%M:%S')
+    echo "[$timestamp] [$level] $message" >> "$CLEANUP_LOG"
+    echo "[$level] $message"
+}
+
+# Retry wrapper for gcloud deletion commands
+retry_delete() {
+    local description=$1
+    shift
+    local cmd="$@"
+    local attempt=1
+
+    log_cleanup INFO "Attempting deletion: $description"
+
+    while [ $attempt -le $((MAX_RETRIES + 1)) ]; do
+        if [ $attempt -gt 1 ]; then
+            log_cleanup WARN "Retry attempt $((attempt-1))/$MAX_RETRIES for: $description"
+            sleep $RETRY_DELAY
+        fi
+
+        if eval "$cmd" >> "$CLEANUP_LOG" 2>&1; then
+            log_cleanup SUCCESS "$description deleted (attempt $attempt)"
+            sleep $DELETION_DELAY  # Cooldown between deletions
+            return 0
+        else
+            local exit_code=$?
+            log_cleanup WARN "$description deletion attempt $attempt failed (may not exist)"
+
+            if [ $attempt -gt $MAX_RETRIES ]; then
+                log_cleanup WARN "Max retries for: $description (continuing cleanup)"
+                return $exit_code
+            fi
+        fi
+
+        attempt=$((attempt + 1))
+    done
+
+    return 1
+}
 
 # Update state
 update_state() {
@@ -77,24 +121,24 @@ except Exception as e:
 # Print section header
 section() {
     echo ""
-    echo -e "${GREEN}======================================${NC}"
-    echo -e "${GREEN}$1${NC}"
-    echo -e "${GREEN}======================================${NC}"
+    echo "======================================"
+    echo "$1"
+    echo "======================================"
 }
 
 # Print step
 step() {
-    echo -e "${YELLOW}▶${NC} $1"
+    echo "[STEP] $1"
 }
 
 # Print success
 success() {
-    echo -e "${GREEN}✓${NC} $1"
+    echo "[SUCCESS] $1"
 }
 
 # Print error
 error() {
-    echo -e "${RED}✗${NC} $1"
+    echo "[ERROR] $1"
 }
 
 # Check prerequisites
@@ -134,23 +178,18 @@ delete_triggers() {
 
     TRIGGER_NAME="${PROJECT_PREFIX}-gcs-trigger"
 
-    step "Deleting trigger: $TRIGGER_NAME"
-
     if gcloud eventarc triggers describe "$TRIGGER_NAME" --location="$REGION" --project="$PROJECT_ID" &> /dev/null; then
-        gcloud eventarc triggers delete "$TRIGGER_NAME" \
-            --location="$REGION" \
-            --project="$PROJECT_ID" \
-            --quiet 2>/dev/null || {
-            error "Failed to delete trigger (may already be deleted)"
-        }
+        retry_delete "Eventarc trigger: $TRIGGER_NAME" \
+            "gcloud eventarc triggers delete '$TRIGGER_NAME' \
+                --location='$REGION' \
+                --project='$PROJECT_ID' \
+                --quiet"
 
-        success "Deleted trigger: $TRIGGER_NAME"
-        update_state "triggers" "$TRIGGER_NAME" "deleted"
-
-        echo "  Waiting ${DELETION_DELAY}s for trigger deletion to propagate..."
-        sleep $DELETION_DELAY
+        if [ $? -eq 0 ]; then
+            update_state "triggers" "$TRIGGER_NAME" "deleted"
+        fi
     else
-        echo "  Trigger not found (may already be deleted)"
+        echo "Trigger not found (may already be deleted)"
     fi
 }
 
@@ -169,7 +208,7 @@ delete_services() {
     # Count services
     service_count=$(echo "$SERVICES" | wc -l | tr -d ' ')
     echo "Found $service_count services to delete"
-    echo "Deleting sequentially with ${DELETION_DELAY}s delay (macOS gcloud fix)..."
+    echo "Deleting sequentially with retry logic..."
     echo ""
 
     local count=0
@@ -177,20 +216,14 @@ delete_services() {
         count=$((count + 1))
         step "[$count/$service_count] Deleting service: $service"
 
-        gcloud run services delete "$service" \
-            --region="$REGION" \
-            --project="$PROJECT_ID" \
-            --quiet 2>/dev/null || {
-            error "Failed to delete $service (may already be deleted)"
-        }
+        retry_delete "Cloud Run service: $service" \
+            "gcloud run services delete '$service' \
+                --region='$REGION' \
+                --project='$PROJECT_ID' \
+                --quiet"
 
-        success "Deleted: $service"
-        update_state "services" "$service" "deleted"
-
-        # Add delay between deletions (macOS gcloud multithreading fix)
-        if [ $count -lt $service_count ]; then
-            echo "  Waiting ${DELETION_DELAY}s before next deletion..."
-            sleep $DELETION_DELAY
+        if [ $? -eq 0 ]; then
+            update_state "services" "$service" "deleted"
         fi
     done
 }
@@ -307,13 +340,10 @@ delete_databases() {
 
     if gcloud firestore databases describe --database="$DATABASE_NAME" --project="$PROJECT_ID" &> /dev/null; then
         echo ""
-        echo -e "${RED}┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓${NC}"
-        echo -e "${RED}┃ WARNING: Firestore database deletion is PERMANENT!          ┃${NC}"
-        echo -e "${RED}┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫${NC}"
-        echo -e "${RED}┃ Database: $DATABASE_NAME${NC}"
-        echo -e "${RED}┃ Cooldown: ${FIRESTORE_COOLDOWN}s (5 min) before you can recreate${NC}"
-        echo -e "${RED}┃ Data Loss: All analysis results will be permanently deleted  ┃${NC}"
-        echo -e "${RED}┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛${NC}"
+        echo "WARNING: Firestore database deletion is PERMANENT!"
+        echo "Database: $DATABASE_NAME"
+        echo "Cooldown: ${FIRESTORE_COOLDOWN}s (5 min) before you can recreate"
+        echo "Data Loss: All analysis results will be permanently deleted"
         echo ""
 
         local confirm="DELETE"
@@ -324,22 +354,20 @@ delete_databases() {
         fi
 
         if [[ $confirm == "DELETE" ]]; then
-            step "Initiating Firestore database deletion..."
+            retry_delete "Firestore database: $DATABASE_NAME" \
+                "gcloud firestore databases delete '$DATABASE_NAME' \
+                    --project='$PROJECT_ID' \
+                    --quiet"
 
-            gcloud firestore databases delete "$DATABASE_NAME" \
-                --project="$PROJECT_ID" \
-                --quiet 2>/dev/null || {
-                error "Failed to delete database (may already be deleted)"
-                return
-            }
-
-            success "Deleted database: $DATABASE_NAME"
-            update_state "databases" "$DATABASE_NAME" "deleted"
-
-            echo ""
-            echo -e "${YELLOW}⏱  Firestore cooldown: Cannot recreate database for ${FIRESTORE_COOLDOWN} seconds (5 minutes)${NC}"
-            echo "   If you redeploy immediately, use a different database name or wait."
-            echo ""
+            if [ $? -eq 0 ]; then
+                update_state "databases" "$DATABASE_NAME" "deleted"
+                echo ""
+                echo "WARNING: Firestore cooldown - Cannot recreate database for ${FIRESTORE_COOLDOWN} seconds (5 minutes)"
+                echo "If you redeploy immediately, use a different database name or wait."
+                echo ""
+            else
+                error "Failed to delete database after retries (may already be deleted)"
+            fi
         else
             echo "  Skipped: $DATABASE_NAME (you must type 'DELETE' to confirm)"
         fi
@@ -363,7 +391,7 @@ delete_buckets() {
     bucket_count=$(echo "$BUCKETS" | wc -l | tr -d ' ')
 
     echo ""
-    echo -e "${RED}WARNING: Bucket deletion is permanent!${NC}"
+    echo "WARNING: Bucket deletion is permanent!"
     echo "The following $bucket_count buckets will be deleted:"
     echo "$BUCKETS"
     echo ""
@@ -380,7 +408,7 @@ delete_buckets() {
         return
     fi
 
-    echo "Deleting buckets sequentially with ${DELETION_DELAY}s delay..."
+    echo "Deleting buckets sequentially with retry logic..."
     echo ""
 
     local count=0
@@ -394,14 +422,13 @@ delete_buckets() {
         if [ "$object_count" -gt 0 ]; then
             echo "  Deleting $object_count objects..."
             gcloud storage rm -r "gs://$bucket/**" --quiet 2>/dev/null || true
-            sleep 1  # Brief pause after object deletion
+            sleep $DELETION_DELAY  # Pause after object deletion (macOS gcloud fix)
         fi
 
-        gcloud storage buckets delete "gs://$bucket" \
-            --project="$PROJECT_ID" \
-            --quiet 2>/dev/null || {
-            error "Failed to delete bucket $bucket (may already be deleted)"
-        }
+        retry_delete "Bucket: $bucket" \
+            "gcloud storage buckets delete 'gs://$bucket' \
+                --project='$PROJECT_ID' \
+                --quiet"
 
         success "Deleted bucket: $bucket"
         update_state "buckets" "$bucket" "deleted"
@@ -445,11 +472,12 @@ delete_images() {
                 count=$((count + 1))
                 step "[$count/$image_count] Deleting image: $image"
 
-                gcloud container images delete "$image" --quiet 2>/dev/null || {
-                    error "Failed to delete image $image"
-                }
+                retry_delete "Container image: $image" \
+                    "gcloud container images delete '$image' --quiet"
 
-                success "Deleted: $image"
+                if [ $? -eq 0 ]; then
+                    success "Deleted: $image"
+                fi
 
                 # Add delay between image deletions
                 if [ $count -lt $image_count ]; then
@@ -482,10 +510,10 @@ main() {
     echo "==================================="
     echo ""
     if $force_mode; then
-        echo -e "${YELLOW}[FORCE MODE] All confirmations bypassed${NC}"
+        echo "[FORCE MODE] All confirmations bypassed"
         echo ""
     fi
-    echo -e "${RED}WARNING: This will delete all adk-rem resources!${NC}"
+    echo "WARNING: This will delete all adk-rem resources!"
     echo ""
 
     check_prerequisites
@@ -547,20 +575,21 @@ main() {
             :
         else
             # Database was deleted - show cooldown warning
-            echo -e "${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-            echo -e "${YELLOW}⚠  FIRESTORE COOLDOWN PERIOD: 5 MINUTES${NC}"
-            echo -e "${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-            echo "   You cannot recreate the Firestore database '${DATABASE_NAME}'"
-            echo "   for ${FIRESTORE_COOLDOWN} seconds (5 minutes) after deletion."
             echo ""
-            echo "   Options:"
-            echo "   1. Wait 5 minutes before redeploying"
-            echo "   2. Use a different database name in deploy.sh"
-            echo "   3. Deploy to a different project"
+            echo "======================================================"
+            echo "WARNING: FIRESTORE COOLDOWN PERIOD - 5 MINUTES"
+            echo "======================================================"
+            echo "You cannot recreate the Firestore database '${DATABASE_NAME}'"
+            echo "for ${FIRESTORE_COOLDOWN} seconds (5 minutes) after deletion."
+            echo ""
+            echo "Options:"
+            echo "1. Wait 5 minutes before redeploying"
+            echo "2. Use a different database name in deploy.sh"
+            echo "3. Deploy to a different project"
             echo ""
             local wait_until=$(date -v+5M "+%H:%M:%S" 2>/dev/null || date -d "+5 minutes" "+%H:%M:%S" 2>/dev/null)
-            echo "   Safe to redeploy after: $wait_until"
-            echo -e "${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+            echo "Safe to redeploy after: $wait_until"
+            echo "======================================================"
             echo ""
         fi
     fi

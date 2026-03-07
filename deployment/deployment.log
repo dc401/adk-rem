@@ -1,0 +1,12 @@
+==================================
+ADK-REM Deployment Log
+Started: Sat Mar  7 11:02:40 EST 2026
+==================================
+[2026-03-07 11:03:29] [INFO] Force rebuild enabled (no Docker layer cache)
+[2026-03-07 11:03:29] [INFO] Attempting: Build image: adk-rem-orchestrator
+ERROR: (gcloud.builds.submit) Invalid value for [no-cache]: Cannot specify --no-cache if builds/use_kaniko property is False
+[2026-03-07 11:03:30] [ERROR] Build image: adk-rem-orchestrator failed (attempt 1, exit code: 1)
+[2026-03-07 11:03:30] [WARN] Retry attempt 1/1 for: Build image: adk-rem-orchestrator
+ERROR: (gcloud.builds.submit) Invalid value for [no-cache]: Cannot specify --no-cache if builds/use_kaniko property is False
+[2026-03-07 11:03:34] [ERROR] Build image: adk-rem-orchestrator failed (attempt 2, exit code: 1)
+[2026-03-07 11:03:34] [ERROR] Max retries exceeded for: Build image: adk-rem-orchestrator

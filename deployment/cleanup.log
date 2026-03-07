@@ -1,0 +1,54 @@
+[2026-03-07 11:13:25] [INFO] Attempting deletion: Eventarc trigger: adk-rem-gcs-trigger
+Deleting trigger [adk-rem-gcs-trigger] in project [xtec-lab], location [us-central1]...
+......................................done.
+[2026-03-07 11:13:33] [SUCCESS] Eventarc trigger: adk-rem-gcs-trigger deleted (attempt 1)
+[2026-03-07 11:13:37] [INFO] Attempting deletion: Cloud Run service: adk-rem-html-report-generator
+Deleting [adk-rem-html-report-generator]...
+...............done.
+Deleted service [adk-rem-html-report-generator].
+[2026-03-07 11:13:41] [SUCCESS] Cloud Run service: adk-rem-html-report-generator deleted (attempt 1)
+[2026-03-07 11:13:43] [INFO] Attempting deletion: Cloud Run service: adk-rem-orchestrator
+Deleting [adk-rem-orchestrator]...
+..............done.
+Deleted service [adk-rem-orchestrator].
+[2026-03-07 11:13:47] [SUCCESS] Cloud Run service: adk-rem-orchestrator deleted (attempt 1)
+[2026-03-07 11:13:49] [INFO] Attempting deletion: Cloud Run service: adk-rem-tool-archive-extractor
+Deleting [adk-rem-tool-archive-extractor]...
+...............done.
+Deleted service [adk-rem-tool-archive-extractor].
+[2026-03-07 11:13:53] [SUCCESS] Cloud Run service: adk-rem-tool-archive-extractor deleted (attempt 1)
+[2026-03-07 11:13:55] [INFO] Attempting deletion: Cloud Run service: adk-rem-tool-capa
+Deleting [adk-rem-tool-capa]...
+..................done.
+Deleted service [adk-rem-tool-capa].
+[2026-03-07 11:14:00] [SUCCESS] Cloud Run service: adk-rem-tool-capa deleted (attempt 1)
+[2026-03-07 11:14:02] [INFO] Attempting deletion: Cloud Run service: adk-rem-tool-elffile
+Deleting [adk-rem-tool-elffile]...
+...............done.
+Deleted service [adk-rem-tool-elffile].
+[2026-03-07 11:14:06] [SUCCESS] Cloud Run service: adk-rem-tool-elffile deleted (attempt 1)
+[2026-03-07 11:14:09] [INFO] Attempting deletion: Cloud Run service: adk-rem-tool-firestore-writer
+Deleting [adk-rem-tool-firestore-writer]...
+.................done.
+Deleted service [adk-rem-tool-firestore-writer].
+[2026-03-07 11:14:13] [SUCCESS] Cloud Run service: adk-rem-tool-firestore-writer deleted (attempt 1)
+[2026-03-07 11:14:15] [INFO] Attempting deletion: Cloud Run service: adk-rem-tool-floss
+Deleting [adk-rem-tool-floss]...
+...............done.
+Deleted service [adk-rem-tool-floss].
+[2026-03-07 11:14:19] [SUCCESS] Cloud Run service: adk-rem-tool-floss deleted (attempt 1)
+[2026-03-07 11:14:21] [INFO] Attempting deletion: Cloud Run service: adk-rem-tool-gti
+Deleting [adk-rem-tool-gti]...
+.................done.
+Deleted service [adk-rem-tool-gti].
+[2026-03-07 11:14:26] [SUCCESS] Cloud Run service: adk-rem-tool-gti deleted (attempt 1)
+[2026-03-07 11:14:28] [INFO] Attempting deletion: Cloud Run service: adk-rem-tool-html-report-generator
+Deleting [adk-rem-tool-html-report-generator]...
+................done.
+Deleted service [adk-rem-tool-html-report-generator].
+[2026-03-07 11:14:32] [SUCCESS] Cloud Run service: adk-rem-tool-html-report-generator deleted (attempt 1)
+[2026-03-07 11:14:34] [INFO] Attempting deletion: Cloud Run service: adk-rem-tool-llm-detector
+Deleting [adk-rem-tool-llm-detector]...
+...............done.
+Deleted service [adk-rem-tool-llm-detector].
+[2026-03-07 11:14:38] [SUCCESS] Cloud Run service: adk-rem-tool-llm-detector deleted (attempt 1)
