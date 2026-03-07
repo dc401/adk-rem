@@ -10,7 +10,7 @@ set -e
 # USER CONFIGURATION - UPDATE THESE VALUES
 #==============================================================================
 # Path to malware samples folder (change to your sample location)
-SAMPLES_FOLDER="../_malware-samples"
+SAMPLES_FOLDER="./_malware-samples"
 
 # GCP Project ID (change 'xtec-lab' to your project ID)
 PROJECT_ID="xtec-lab"
