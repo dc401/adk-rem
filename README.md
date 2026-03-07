@@ -677,8 +677,6 @@ All services run with this service account (least-privilege model).
 ✅ **Error Resilience**: Defensive coding, continues even with partial failures
 ✅ **Security Hardening**: All services private, least-privilege IAM, ID tokens
 
-See `/tmp/SIMPLIFY-FIXES-APPLIED.md` and `/tmp/DEPLOYMENT-IMPROVEMENTS-APPLIED.md` for detailed technical documentation.
-
 ## Future Enhancements
 
 - [ ] Batch analysis support
@@ -692,4 +690,4 @@ See `/tmp/SIMPLIFY-FIXES-APPLIED.md` and `/tmp/DEPLOYMENT-IMPROVEMENTS-APPLIED.m
 
 ---
 
-**Built with Google Agent Development Kit (ADK) on Google Cloud Platform**
+**Built with Google Agent Development Kit (ADK) on Google Cloud Platform - Design and Spec by Dennis Chow, rest completely vibe coded by Claude using my other ADK code as launching examples. **
