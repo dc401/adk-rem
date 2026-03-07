@@ -160,10 +160,34 @@ The deployment script will:
 - Track state in `deployment/deployment-state.json`
 - Retry on transient failures (max 1 retry per operation)
 
-**First deployment**: Takes ~15-20 minutes (builds all 16 Docker images)
-**Redeployment**: Takes ~10-15 minutes with `--force-rebuild`
+**Deployment time:**
+- **First deployment**: ~30 minutes (builds all 16 Docker images from scratch)
+- **Redeployment**: ~25-30 minutes with `--force-rebuild` (forces fresh builds)
+- **Redeployment**: ~10-15 minutes without `--force-rebuild` (uses cached images)
 
-### 3. Upload a Malware Sample
+### 3. Upload Malware Samples for Testing
+
+**Option A: Use the test script (recommended for batch uploads)**
+
+```bash
+cd deployment
+
+# Edit test-analysis.sh to set your malware samples folder
+# SAMPLES_FOLDER="../_malware-samples"  # Change to your folder path
+# PROJECT_ID="your-project-id"
+
+# Upload all samples from folder
+./test-analysis.sh
+```
+
+The test script will:
+- Read the intake bucket from `deployment-state.json`
+- Upload all files from your samples folder to GCS
+- Trigger automatic analysis via Eventarc
+- Show upload progress and summary
+- Log to `deployment/test-analysis.log`
+
+**Option B: Manual upload (single file)**
 
 ```bash
 # Upload sample to trigger analysis
@@ -384,6 +408,39 @@ cd deployment
 **Log files:**
 - `deployment/cleanup.log`: Timestamped cleanup actions
 - `deployment/deployment-state.json`: Updated state tracking
+
+### test-analysis.sh
+
+Batch upload malware samples to trigger analysis. Reads the intake bucket from deployment state:
+
+```bash
+cd deployment
+
+# Interactive mode
+./test-analysis.sh
+```
+
+**Configuration** (edit script header):
+- `SAMPLES_FOLDER`: Path to your malware samples folder (default: `../_malware-samples`)
+- `PROJECT_ID`: Your GCP project ID (must match deploy.sh)
+
+**Features:**
+- **Automatic bucket detection**: Reads intake bucket from `deployment-state.json`
+- **Batch upload**: Uploads all files from your samples folder
+- **Progress tracking**: Shows upload status for each file
+- **Upload summary**: Reports total/uploaded/failed counts
+- **Logging**: All operations logged to `deployment/test-analysis.log`
+- **Error handling**: Continues uploading remaining files even if some fail
+
+**What it does:**
+1. Reads deployment state to find the malware-samples bucket
+2. Scans your samples folder for all files
+3. Uploads each file to GCS intake bucket
+4. Eventarc trigger automatically starts analysis for each file
+5. Shows summary and monitoring instructions
+
+**Log files:**
+- `deployment/test-analysis.log`: Timestamped upload actions
 
 ## Configuration
 
@@ -677,6 +734,8 @@ All services run with this service account (least-privilege model).
 ✅ **Error Resilience**: Defensive coding, continues even with partial failures
 ✅ **Security Hardening**: All services private, least-privilege IAM, ID tokens
 
+See `/tmp/SIMPLIFY-FIXES-APPLIED.md` and `/tmp/DEPLOYMENT-IMPROVEMENTS-APPLIED.md` for detailed technical documentation.
+
 ## Future Enhancements
 
 - [ ] Batch analysis support
@@ -690,4 +749,4 @@ All services run with this service account (least-privilege model).
 
 ---
 
-**Built with Google Agent Development Kit (ADK) on Google Cloud Platform - Design and Spec by Dennis Chow, rest completely vibe coded by Claude using my other ADK code as launching examples. **
+**Built with Google Agent Development Kit (ADK) on Google Cloud Platform**
