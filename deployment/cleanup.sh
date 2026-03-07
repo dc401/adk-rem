@@ -355,7 +355,8 @@ delete_databases() {
 
         if [[ $confirm == "DELETE" ]]; then
             retry_delete "Firestore database: $DATABASE_NAME" \
-                "gcloud firestore databases delete '$DATABASE_NAME' \
+                "gcloud firestore databases delete \
+                    --database='$DATABASE_NAME' \
                     --project='$PROJECT_ID' \
                     --quiet"
 
